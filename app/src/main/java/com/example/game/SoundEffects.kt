@@ -6,6 +6,7 @@ import android.media.AudioTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.exp
@@ -83,7 +84,7 @@ class SoundEffects {
         }
     }
 
-    private fun playToneSync(
+    private suspend fun playToneSync(
         freqHz: Double,
         durationMs: Int,
         volume: Double,
@@ -127,7 +128,7 @@ class SoundEffects {
 
             track.write(buffer, 0, buffer.size)
             track.play()
-            Thread.sleep(durationMs.toLong() + 20L)
+            delay(durationMs.toLong() + 20L)
             track.stop()
             track.release()
         } catch (_: Throwable) {

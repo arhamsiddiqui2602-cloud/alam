@@ -102,14 +102,18 @@ fun OrnateNavyButton(
     ) {
         if (leadingIcon != null) {
             leadingIcon()
-            Spacer(modifier = Modifier.width(8.dp))
+            if (text.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(8.dp))
+            }
         }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) TextIvory else TextIvory.copy(alpha = 0.5f),
-            fontWeight = FontWeight.Bold
-        )
+        if (text.isNotEmpty()) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) TextIvory else TextIvory.copy(alpha = 0.5f),
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
@@ -142,14 +146,18 @@ fun OrnateGoldButton(
     ) {
         if (leadingIcon != null) {
             leadingIcon()
-            Spacer(modifier = Modifier.width(8.dp))
+            if (text.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(8.dp))
+            }
         }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = TempleNight,
-            fontWeight = FontWeight.ExtraBold
-        )
+        if (text.isNotEmpty()) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = TempleNight,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
     }
 }
 

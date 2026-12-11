@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -43,12 +41,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,8 +112,8 @@ fun GameScreen(
     onExitToHome: () -> Unit
 ) {
     BackHandler {
-        if (state.isPaused) {
-            onTogglePause()
+        if (state.isLevelComplete || state.isGameOver) {
+            onExitToHome()
         } else {
             onTogglePause()
         }
@@ -166,20 +159,18 @@ fun GameScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OrnateNavyButton(
-                        text = "",
+                    CircularGoldIconButton(
                         onClick = onToggleSound,
                         testTag = "game_sound_button",
-                        modifier = Modifier.height(42.dp),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
-                                contentDescription = if (soundEnabled) "Mute sound" else "Unmute sound",
-                                tint = BrightGold,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    )
+                        size = 48.dp
+                    ) {
+                        Icon(
+                            imageVector = if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                            contentDescription = if (soundEnabled) "Mute sound" else "Unmute sound",
+                            tint = BrightGold,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
                     // Center mini emblem badge like screenshot's top dome
                     Box(
@@ -200,20 +191,18 @@ fun GameScreen(
                         )
                     }
 
-                    OrnateNavyButton(
-                        text = "",
+                    CircularGoldIconButton(
                         onClick = onTogglePause,
                         testTag = "game_pause_button",
-                        modifier = Modifier.height(42.dp),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Pause,
-                                contentDescription = "Pause game",
-                                tint = BrightGold,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    )
+                        size = 48.dp
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Pause,
+                            contentDescription = "Pause game",
+                            tint = BrightGold,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
 
                 // Ornate Burgundy-and-Gold Score + Level Bar
@@ -292,9 +281,6 @@ fun GameScreen(
                                     val isDark = (r + c) % 2 == 0
                                     val isSelected = state.selectedPos == pos
                                     val isHinted = pos in state.hintPositions
-                                    var dragAccumX by remember(cell.id) { mutableStateOf(0f) }
-                                    var dragAccumY by remember(cell.id) { mutableStateOf(0f) }
-                                    var swipeTriggered by remember(cell.id) { mutableStateOf(false) }
 
                                     Box(
                                         modifier = Modifier
@@ -302,7 +288,10 @@ fun GameScreen(
                                             .fillMaxSize()
                                             .background(if (isDark) TempleBoardDark else TempleBoardLight)
                                             .testTag("gem_cell_${r}_${c}")
-                                            .pointerInput(pos, state.isAnimating, state.isPaused) {
+                                            .pointerInput(pos, cell.id, state.isAnimating, state.isPaused, state.isLevelComplete, state.isGameOver) {
+                                                var dragAccumX = 0f
+                                                var dragAccumY = 0f
+                                                var swipeTriggered = false
                                                 detectDragGestures(
                                                     onDragStart = {
                                                         dragAccumX = 0f
@@ -311,7 +300,7 @@ fun GameScreen(
                                                     },
                                                     onDrag = { change, dragAmount ->
                                                         change.consume()
-                                                        if (!swipeTriggered) {
+                                                        if (!swipeTriggered && !state.isAnimating && !state.isPaused && !state.isLevelComplete && !state.isGameOver) {
                                                             dragAccumX += dragAmount.x
                                                             dragAccumY += dragAmount.y
                                                             val threshold = cellPx * 0.35f
