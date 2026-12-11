@@ -1,0 +1,153 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 15 &&
+             data.totalScore is int && data.totalScore >= 0 &&
+             data.bestClassicScore is int && data.bestClassicScore >= 0 &&
+             data.bestBlitzScore is int && data.bestBlitzScore >= 0 &&
+             data.bestZenScore is int && data.bestZenScore >= 0 &&
+             data.totalGemsCleared is int && data.totalGemsCleared >= 0 &&
+             data.bestCombo is int && data.bestCombo >= 0 &&
+             data.coins is int && data.coins >= 0 &&
+             data.soundEnabled is bool &&
+             data.hapticsEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLevelProgress(data) {
+      return data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 15 &&
+             data.bestScore is int && data.bestScore >= 0 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.completed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameRun(data) {
+      return data.mode is string && (data.mode == 'CLASSIC' || data.mode == 'BLITZ' || data.mode == 'ZEN') &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 15 &&
+             data.score is int && data.score >= 0 &&
+             data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 3 &&
+             data.gemsCleared is int && data.gemsCleared >= 0 &&
+             data.maxCombo is int && data.maxCombo >= 0 &&
+             data.specialGemsCreated is int && data.specialGemsCreated >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'highestUnlockedLevel',
+                         'totalScore', 'bestClassicScore', 'bestBlitzScore',
+                         'bestZenScore', 'totalGemsCleared', 'bestCombo',
+                         'coins', 'soundEnabled', 'hapticsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'photoUrl', 'highestUnlockedLevel',
+                         'totalScore', 'bestClassicScore', 'bestBlitzScore',
+                         'bestZenScore', 'totalGemsCleared', 'bestCombo',
+                         'coins', 'soundEnabled', 'hapticsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'photoUrl', 'highestUnlockedLevel',
+                         'totalScore', 'bestClassicScore', 'bestBlitzScore',
+                         'bestZenScore', 'totalGemsCleared', 'bestCombo',
+                         'coins', 'soundEnabled', 'hapticsEnabled',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /levelProgress/{levelId} {
+        allow get: if isOwner(userId) && isValidId(levelId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(levelId) &&
+                         incoming().keys().hasAll([
+                           'levelNumber', 'bestScore', 'stars', 'completed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'levelNumber', 'bestScore', 'stars', 'completed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLevelProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(levelId) &&
+                         isValidLevelProgress(incoming()) &&
+                         incoming().levelNumber == existing().levelNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'bestScore', 'stars', 'completed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(levelId);
+      }
+
+      match /gameRuns/{runId} {
+        allow get: if isOwner(userId) && isValidId(runId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(runId) &&
+                         incoming().keys().hasAll([
+                           'mode', 'levelNumber', 'score', 'starsEarned',
+                           'gemsCleared', 'maxCombo', 'specialGemsCreated', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'mode', 'levelNumber', 'score', 'starsEarned',
+                           'gemsCleared', 'maxCombo', 'specialGemsCreated', 'createdAt'
+                         ]) &&
+                         isValidGameRun(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(runId);
+      }
+    }
+  }
+}

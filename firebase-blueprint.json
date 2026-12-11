@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player profile, career stats, currency, and preferences for Jewel Quest.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "highestUnlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level from 1 to 15."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative career score across all games."
+        },
+        "bestClassicScore": {
+          "type": "integer",
+          "description": "Highest score achieved in Classic Quest mode."
+        },
+        "bestBlitzScore": {
+          "type": "integer",
+          "description": "Highest score achieved in Timed Blitz mode."
+        },
+        "bestZenScore": {
+          "type": "integer",
+          "description": "Highest score achieved in Zen Endless mode."
+        },
+        "totalGemsCleared": {
+          "type": "integer",
+          "description": "Total number of gems matched and cleared."
+        },
+        "bestCombo": {
+          "type": "integer",
+          "description": "Highest cascade combo multiplier achieved."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "In-game gold coins earned from completing levels and matches."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether synthesized crystal sound effects are enabled."
+        },
+        "hapticsEnabled": {
+          "type": "boolean",
+          "description": "Whether haptic vibration feedback is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "highestUnlockedLevel",
+        "totalScore",
+        "bestClassicScore",
+        "bestBlitzScore",
+        "bestZenScore",
+        "totalGemsCleared",
+        "bestCombo",
+        "coins",
+        "soundEnabled",
+        "hapticsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Per-level completion status, star rating, and best score.",
+      "type": "object",
+      "properties": {
+        "levelNumber": {
+          "type": "integer",
+          "description": "Level number from 1 to 15."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Best score achieved on this level."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Star rating earned (0 to 3)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the level target was reached."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of first record (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "levelNumber",
+        "bestScore",
+        "stars",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameRun": {
+      "title": "GameRun",
+      "description": "Immutable summary record of a completed or ended match-3 game session.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["CLASSIC", "BLITZ", "ZEN"],
+          "description": "Game mode played."
+        },
+        "levelNumber": {
+          "type": "integer",
+          "description": "Level played (1 for Blitz/Zen, 1..15 for Classic)."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final score of the run."
+        },
+        "starsEarned": {
+          "type": "integer",
+          "description": "Stars earned (0 to 3)."
+        },
+        "gemsCleared": {
+          "type": "integer",
+          "description": "Total gems cleared during the run."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Longest cascade chain achieved during the run."
+        },
+        "specialGemsCreated": {
+          "type": "integer",
+          "description": "Number of Flame, Star, and Hypercube gems forged."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when run was recorded (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "mode",
+        "levelNumber",
+        "score",
+        "starsEarned",
+        "gemsCleared",
+        "maxCombo",
+        "specialGemsCreated",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Player profile and career stats isolated per user."
+    },
+    "/users/{userId}/levelProgress/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelProgress" },
+      "description": "Player per-level star and score progress."
+    },
+    "/users/{userId}/gameRuns/{runId}": {
+      "schema": { "$ref": "#/entities/GameRun" },
+      "description": "Player personal match history and high-score runs."
+    }
+  }
+}
