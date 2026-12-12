@@ -12,7 +12,6 @@ jobs:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
     steps:
       - name: Checkout repository
@@ -39,13 +38,12 @@ jobs:
           yes | "$SDK_MANAGER" --licenses > /dev/null 2>&1 || true
           "$SDK_MANAGER" "platform-tools" "build-tools;36.0.0" "platforms;android-36" "platforms;android-36.1"
 
-      - name: Prepare debug keystore & Firebase config
+      - name: Prepare debug keystore
         run: |
           if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+            tr -d ' \n\r\t' < debug.keystore.base64 | base64 -d > debug.keystore
           fi
           if [ ! -s debug.keystore ]; then
-            echo "Generating fallback debug.keystore with keytool..."
             keytool -genkeypair -v \
               -keystore debug.keystore \
               -storepass android \
@@ -55,13 +53,6 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          fi
-          if [ ! -f app/google-services.json ]; then
-            echo "::error::app/google-services.json is missing in this GitHub repository! Re-push from AI Studio or add GOOGLE_SERVICES_JSON secret in GitHub repo Settings -> Secrets."
-            exit 1
           fi
 
       - name: Make gradlew executable
@@ -85,7 +76,7 @@ jobs:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           GRADLE_OPTS: "-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+          echo "$KEYSTORE_BASE64" | tr -d ' \n\r\t' | base64 -d > my-upload-key.jks
           ./gradlew assembleRelease --no-daemon --console=plain --stacktrace -Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
       - name: Upload Signed Release APK

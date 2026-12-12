@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.data.JewelLevels
 import com.example.game.GemCell
 import com.example.game.GemType
 import com.example.game.GridPos
@@ -80,5 +81,23 @@ class Match3EngineTest {
         val hint = Match3Engine.findBestHint(board)
         assertNotNull(hint)
         assertTrue(hint!!.from.isAdjacentTo(hint.to))
+    }
+
+    @Test
+    fun jewelLevels_has1000ValidStages() {
+        assertEquals(1000, JewelLevels.TOTAL_LEVELS)
+        assertEquals(3000, JewelLevels.MAX_STARS)
+        assertEquals(1000, JewelLevels.all.size)
+        assertEquals(1, JewelLevels.forLevel(1).number)
+        assertEquals(1000, JewelLevels.forLevel(1000).number)
+        assertEquals(1000, JewelLevels.forLevel(1500).number)
+        JewelLevels.all.forEachIndexed { idx, level ->
+            assertEquals(idx + 1, level.number)
+            assertTrue(level.title.isNotBlank())
+            assertTrue(level.chapter.isNotBlank())
+            assertTrue(level.targetScore > 0)
+            assertTrue(level.twoStarScore > level.targetScore)
+            assertTrue(level.threeStarScore > level.twoStarScore)
+        }
     }
 }

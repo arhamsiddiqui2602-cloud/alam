@@ -22,36 +22,38 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import com.example.R
-import com.example.data.signOut
 import com.example.ui.components.OrnateGoldCard
 import com.example.ui.components.OrnateNavyButton
 import com.example.ui.theme.AntiqueGold
 import com.example.ui.theme.BrightGold
 import com.example.ui.theme.RoyalGold
+import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.TempleCard
 import com.example.ui.theme.TempleNight
 import com.example.ui.theme.TextIvory
@@ -60,18 +62,24 @@ import com.example.ui.theme.TextMuted
 @Composable
 fun SettingsScreen(
     displayName: String,
-    email: String?,
     soundEnabled: Boolean,
     hapticsEnabled: Boolean,
+    onSaveDisplayName: (String) -> Unit,
     onToggleSound: (Boolean) -> Unit,
     onToggleHaptics: (Boolean) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
 
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    var nameInput by remember(displayName) { mutableStateOf(displayName) }
+    var savedNotice by remember { mutableStateOf(false) }
+
+    LaunchedEffect(savedNotice) {
+        if (savedNotice) {
+            kotlinx.coroutines.delay(1800L)
+            savedNotice = false
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -120,7 +128,7 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Settings & Account",
+                            text = "Settings & Profile",
                             style = MaterialTheme.typography.titleLarge,
                             color = BrightGold
                         )
@@ -210,7 +218,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // Account Card
+                // Local Player Profile Card
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -220,48 +228,61 @@ fun SettingsScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Cloud Account",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = BrightGold
-                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.AccountCircle,
                             contentDescription = null,
                             tint = RoyalGold
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = displayName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = TextIvory
-                            )
-                            if (!email.isNullOrBlank()) {
-                                Text(
-                                    text = email,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextMuted
-                                )
-                            }
-                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Player Profile",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = BrightGold
+                        )
                     }
 
+                    Text(
+                        text = "Your levels, stars, coins, and high scores are automatically saved on this device.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it.take(30) },
+                        label = { Text("Explorer Name") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_name_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = BrightGold,
+                            unfocusedBorderColor = AntiqueGold.copy(alpha = 0.6f),
+                            focusedLabelColor = BrightGold,
+                            unfocusedLabelColor = TextMuted,
+                            focusedTextColor = TextIvory,
+                            unfocusedTextColor = TextIvory
+                        )
+                    )
+
                     OrnateNavyButton(
-                        text = stringResource(R.string.settings_sign_out),
+                        text = if (savedNotice) "Name Saved" else "Save Explorer Name",
                         onClick = {
-                            signOut(credentialManager = credentialManager, scope = scope)
+                            onSaveDisplayName(nameInput)
+                            savedNotice = true
                         },
-                        testTag = "settings_sign_out_button",
+                        testTag = "settings_save_name_button",
                         modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = null,
-                                tint = BrightGold
-                            )
-                        }
+                        leadingIcon = if (savedNotice) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = SuccessGreen
+                                )
+                            }
+                        } else null
                     )
                 }
 

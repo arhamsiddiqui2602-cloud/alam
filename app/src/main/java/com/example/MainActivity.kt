@@ -4,50 +4,33 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.GameMode
+import com.example.data.JewelDatabase
+import com.example.data.JewelLevels
 import com.example.data.JewelRepository
-import com.example.data.attemptAutoSignIn
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.GameScreen
 import com.example.ui.screens.GuideScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LevelsScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StatsScreen
-import com.example.ui.theme.BrightGold
 import com.example.ui.theme.JewelQuestTheme
 import com.example.viewmodel.AppViewModel
 import com.example.viewmodel.GameViewModel
 import com.example.viewmodel.UiState
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 
 sealed interface AppRoute {
     data object Home : AppRoute
@@ -64,90 +47,32 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             JewelQuestTheme {
-                AppContent()
+                JewelApp()
             }
         }
     }
 }
 
 @Composable
-fun AppContent() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
-
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    var checkedAutoSignIn by remember { mutableStateOf(Firebase.auth.currentUser != null) }
-
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
-    }
-
-    LaunchedEffect(Unit) {
-        if (!checkedAutoSignIn) {
-            attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {
-                    currentUser = Firebase.auth.currentUser
-                    checkedAutoSignIn = true
-                },
-                onUnauthenticated = {
-                    checkedAutoSignIn = true
-                },
-                scope = scope
-            )
-        }
-    }
-
-    val user = currentUser
-    if (!checkedAutoSignIn) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = BrightGold)
-        }
-    } else if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
-    } else {
-        val uid = user.uid
-        key(uid) {
-            AuthenticatedJewelApp(user = user, currentUserId = uid)
-        }
-    }
-}
-
-@Composable
-private fun AuthenticatedJewelApp(
-    user: FirebaseUser,
-    currentUserId: String
-) {
+private fun JewelApp() {
     val appViewModel: AppViewModel = viewModel(
-        key = currentUserId,
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY])
-                val dbId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(dbId)
-                AppViewModel(JewelRepository(db), currentUserId)
+                val dao = JewelDatabase.getInstance(app).jewelDao()
+                AppViewModel(JewelRepository(dao))
             }
         }
     )
 
     val gameViewModel: GameViewModel = viewModel(
-        key = "game_$currentUserId",
         factory = viewModelFactory {
             initializer { GameViewModel() }
         }
     )
 
-    LaunchedEffect(currentUserId) {
-        appViewModel.ensureProfile(
-            displayName = user.displayName ?: user.email?.substringBefore("@") ?: "Jewel Explorer",
-            photoUrl = user.photoUrl?.toString()
-        )
+    LaunchedEffect(Unit) {
+        appViewModel.ensureProfile()
     }
 
     val profileState by appViewModel.userProfileState.collectAsStateWithLifecycle()
@@ -214,7 +139,7 @@ private fun AuthenticatedJewelApp(
             HomeScreen(
                 profile = profile,
                 levelProgress = levelProgress,
-                displayNameFallback = user.displayName ?: "Jewel Explorer",
+                displayNameFallback = "Jewel Explorer",
                 onPlayGame = { mode, lvl -> startAndOpenGame(mode, lvl) },
                 onOpenLevels = { navigateTo(AppRoute.Levels) },
                 onOpenStats = { navigateTo(AppRoute.Stats) },
@@ -224,7 +149,7 @@ private fun AuthenticatedJewelApp(
         }
         AppRoute.Levels -> {
             LevelsScreen(
-                highestUnlockedLevel = (profile?.highestUnlockedLevel?.toInt() ?: 1).coerceIn(1, 15),
+                highestUnlockedLevel = (profile?.highestUnlockedLevel ?: 1).coerceIn(1, JewelLevels.TOTAL_LEVELS),
                 levelProgress = levelProgress,
                 onSelectLevel = { lvl -> startAndOpenGame(GameMode.CLASSIC, lvl) },
                 onBack = ::popBack
@@ -246,7 +171,7 @@ private fun AuthenticatedJewelApp(
                     gameViewModel.startGame(gameState.mode, gameState.level.number)
                 },
                 onNextLevel = {
-                    val next = (gameState.level.number + 1).coerceAtMost(15)
+                    val next = (gameState.level.number + 1).coerceAtMost(JewelLevels.TOTAL_LEVELS)
                     gameViewModel.startGame(GameMode.CLASSIC, next)
                 },
                 onFinishZen = gameViewModel::finishZenSession,
@@ -272,10 +197,10 @@ private fun AuthenticatedJewelApp(
         }
         AppRoute.Settings -> {
             SettingsScreen(
-                displayName = profile?.displayName ?: user.displayName ?: "Jewel Explorer",
-                email = user.email,
+                displayName = profile?.displayName ?: "Jewel Explorer",
                 soundEnabled = soundEnabled,
                 hapticsEnabled = hapticsEnabled,
+                onSaveDisplayName = appViewModel::updatePlayerName,
                 onToggleSound = { nextSound ->
                     appViewModel.updatePreferences(nextSound, hapticsEnabled)
                 },

@@ -1,6 +1,6 @@
 {
   "name": "Jewel Quest",
-  "description": "Classic match-3 jewel puzzle game with special gems, levels, hints, sound effects, Google Sign-In, and cloud progress sync.",
+  "description": "Classic match-3 jewel puzzle game with special gems, 15 levels, Blitz & Zen modes, hints, sound effects, and local progress saving.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

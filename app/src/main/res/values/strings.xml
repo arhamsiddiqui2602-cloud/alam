@@ -1,12 +1,5 @@
 <resources>
     <string name="app_name">Jewel Quest</string>
-    <string name="auth_title">Jewel Quest</string>
-    <string name="auth_subtitle">Match radiant gems, forge power relics, and conquer ancient temple stages.</string>
-    <string name="auth_tab_sign_in">Sign In</string>
-    <string name="auth_tab_sign_up">Create Account</string>
-    <string name="auth_google_sign_in">Continue with Google</string>
-    <string name="auth_google_sign_up">Sign Up with Google</string>
-    <string name="auth_email_notice">Google Sign-In automatically syncs your levels, stars, and high scores. Email/Password login requires enabling the Email provider in Firebase Console.</string>
     <string name="home_play_classic">Continue Quest</string>
     <string name="home_levels">Level Map</string>
     <string name="home_stats">Hall of Fame</string>
@@ -17,5 +10,4 @@
     <string name="game_paused">Quest Paused</string>
     <string name="game_level_complete">Level Complete!</string>
     <string name="game_times_up">Time\'s Up!</string>
-    <string name="settings_sign_out">Sign Out</string>
 </resources>

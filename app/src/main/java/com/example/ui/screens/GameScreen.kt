@@ -627,7 +627,7 @@ fun GameScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    if (state.level.number < 15) {
+                    if (state.level.number < com.example.data.JewelLevels.TOTAL_LEVELS) {
                         OrnateGoldButton(
                             text = "Next Stage (Level ${state.level.number + 1})",
                             onClick = onNextLevel,

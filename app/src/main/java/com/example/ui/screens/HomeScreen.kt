@@ -87,8 +87,8 @@ fun HomeScreen(
     onOpenGuide: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    val activeLevel = (profile?.highestUnlockedLevel?.toInt() ?: 1).coerceIn(1, 15)
-    val totalStars = levelProgress.sumOf { it.stars.toInt() }
+    val activeLevel = (profile?.highestUnlockedLevel ?: 1).coerceIn(1, JewelLevels.TOTAL_LEVELS)
+    val totalStars = levelProgress.sumOf { it.stars }
     val numFmt = NumberFormat.getNumberInstance(Locale.US)
     val playerName = profile?.displayName?.ifBlank { displayNameFallback } ?: displayNameFallback
 
@@ -327,7 +327,7 @@ fun HomeScreen(
                 ) {
                     HubTile(
                         title = stringResource(R.string.home_levels),
-                        subtitle = "$totalStars / 45 ★",
+                        subtitle = "${numFmt.format(totalStars)} / ${numFmt.format(JewelLevels.MAX_STARS)} ★",
                         icon = Icons.Rounded.Map,
                         testTag = "hub_levels_button",
                         onClick = onOpenLevels,
@@ -357,7 +357,7 @@ fun HomeScreen(
                     )
                     HubTile(
                         title = stringResource(R.string.home_settings),
-                        subtitle = "Audio & Account",
+                        subtitle = "Audio & Profile",
                         icon = Icons.Rounded.Settings,
                         testTag = "hub_settings_button",
                         onClick = onOpenSettings,

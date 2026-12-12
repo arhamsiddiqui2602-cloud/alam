@@ -1,6 +1,5 @@
 package com.example.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.GameMode
@@ -8,8 +7,6 @@ import com.example.data.GameRun
 import com.example.data.JewelRepository
 import com.example.data.LevelProgress
 import com.example.data.UserProfile
-import com.google.firebase.firestore.FirebaseFirestoreException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -24,21 +21,14 @@ sealed interface UiState<out T> {
 }
 
 class AppViewModel(
-    private val repository: JewelRepository,
-    private val currentUserId: String
+    private val repository: JewelRepository
 ) : ViewModel() {
 
     val userProfileState: StateFlow<UiState<UserProfile?>> =
-        repository.observeUserProfile(currentUserId)
+        repository.observeUserProfile()
             .map<UserProfile?, UiState<UserProfile?>> { UiState.Success(it) }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing profile", rootError)
-                emit(UiState.Error(rootError.message ?: "Failed to load profile"))
+                emit(UiState.Error(error.message ?: "Failed to load profile"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -47,16 +37,10 @@ class AppViewModel(
             )
 
     val levelProgressState: StateFlow<UiState<List<LevelProgress>>> =
-        repository.observeLevelProgress(currentUserId)
+        repository.observeLevelProgress()
             .map<List<LevelProgress>, UiState<List<LevelProgress>>> { UiState.Success(it) }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing level progress", rootError)
-                emit(UiState.Error(rootError.message ?: "Failed to load level progress"))
+                emit(UiState.Error(error.message ?: "Failed to load level progress"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -65,16 +49,10 @@ class AppViewModel(
             )
 
     val gameRunsState: StateFlow<UiState<List<GameRun>>> =
-        repository.observeGameRuns(currentUserId)
+        repository.observeGameRuns()
             .map<List<GameRun>, UiState<List<GameRun>>> { UiState.Success(it) }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
-                Log.w(TAG, "Error observing game runs", rootError)
-                emit(UiState.Error(rootError.message ?: "Failed to load run history"))
+                emit(UiState.Error(error.message ?: "Failed to load run history"))
             }
             .stateIn(
                 scope = viewModelScope,
@@ -82,15 +60,21 @@ class AppViewModel(
                 initialValue = UiState.Loading
             )
 
-    fun ensureProfile(displayName: String, photoUrl: String?) {
+    fun ensureProfile() {
         viewModelScope.launch {
-            repository.ensureUserProfile(displayName, photoUrl)
+            repository.ensureUserProfile()
         }
     }
 
     fun updatePreferences(soundEnabled: Boolean, hapticsEnabled: Boolean) {
         viewModelScope.launch {
-            repository.updatePreferences(currentUserId, soundEnabled, hapticsEnabled)
+            repository.updatePreferences(soundEnabled, hapticsEnabled)
+        }
+    }
+
+    fun updatePlayerName(name: String) {
+        viewModelScope.launch {
+            repository.updateDisplayName(name)
         }
     }
 
@@ -107,7 +91,6 @@ class AppViewModel(
     ) {
         viewModelScope.launch {
             repository.recordCompletedRun(
-                userId = currentUserId,
                 mode = mode,
                 levelNumber = levelNumber,
                 score = score,
@@ -122,7 +105,6 @@ class AppViewModel(
     }
 
     private companion object {
-        const val TAG = "AppViewModel"
         const val STOP_TIMEOUT_MILLIS = 5000L
     }
 }

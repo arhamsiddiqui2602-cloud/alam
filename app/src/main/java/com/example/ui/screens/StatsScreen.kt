@@ -148,7 +148,7 @@ fun StatsScreen(
 
                     item {
                         Text(
-                            text = "Recent Cloud Runs",
+                            text = "Recent Runs",
                             style = MaterialTheme.typography.titleLarge,
                             color = BrightGold,
                             modifier = Modifier.padding(top = 8.dp)
@@ -217,7 +217,7 @@ fun StatsScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     if (run.starsEarned > 0) {
-                                        StarRatingRow(stars = run.starsEarned.toInt(), starSize = 15.dp)
+                                        StarRatingRow(stars = run.starsEarned, starSize = 15.dp)
                                     }
                                 }
                             }
