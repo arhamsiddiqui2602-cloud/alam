@@ -58,6 +58,7 @@ class GameViewModel(
     private val effectIdGen = AtomicLong(1L)
     private var timerJob: Job? = null
     private var animationJob: Job? = null
+    private var bannerJob: Job? = null
     private var hapticCallback: (() -> Unit)? = null
     private var runCompletionListener: ((GameUiState) -> Unit)? = null
 
@@ -116,6 +117,17 @@ class GameViewModel(
 
     fun setPaused(paused: Boolean) {
         _state.update { it.copy(isPaused = paused) }
+    }
+
+    fun showTransientBanner(message: String) {
+        bannerJob?.cancel()
+        bannerJob = viewModelScope.launch {
+            _state.update { it.copy(bannerMessage = message) }
+            delay(2400L)
+            _state.update { current ->
+                if (current.bannerMessage == message) current.copy(bannerMessage = null) else current
+            }
+        }
     }
 
     fun onCellTapped(pos: GridPos) {
@@ -516,5 +528,6 @@ class GameViewModel(
         super.onCleared()
         timerJob?.cancel()
         animationJob?.cancel()
+        bannerJob?.cancel()
     }
 }

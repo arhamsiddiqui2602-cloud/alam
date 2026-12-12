@@ -10,4 +10,7 @@
     <string name="game_paused">Quest Paused</string>
     <string name="game_level_complete">Level Complete!</string>
     <string name="game_times_up">Time\'s Up!</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-5577784340431546~2911763358</string>
+    <string name="admob_rewarded_ad_unit_id" translatable="false">ca-app-pub-5577784340431546/3239066412</string>
+    <string name="game_ad_loading">Loading Ad…</string>
 </resources>

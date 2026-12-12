@@ -99,6 +99,7 @@ import kotlin.math.roundToInt
 fun GameScreen(
     state: GameUiState,
     soundEnabled: Boolean,
+    isAdLoading: Boolean = false,
     onToggleSound: () -> Unit,
     onCellTapped: (GridPos) -> Unit,
     onSwipe: (GridPos, SwipeDirection) -> Unit,
@@ -410,16 +411,18 @@ fun GameScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .shadow(10.dp, RoundedCornerShape(50))
-                                .clip(RoundedCornerShape(50))
-                                .background(TempleBurgundy.copy(alpha = 0.92f))
-                                .border(2.dp, BrightGold, RoundedCornerShape(50))
+                                .padding(horizontal = 16.dp)
+                                .shadow(10.dp, RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(TempleBurgundy.copy(alpha = 0.94f))
+                                .border(2.dp, BrightGold, RoundedCornerShape(24.dp))
                                 .padding(horizontal = 22.dp, vertical = 10.dp)
                         ) {
                             Text(
                                 text = state.bannerMessage ?: "",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = BrightGold
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BrightGold,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -453,10 +456,10 @@ fun GameScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OrnateNavyButton(
-                        text = stringResource(R.string.game_shuffle),
+                        text = if (isAdLoading) stringResource(R.string.game_ad_loading) else "${stringResource(R.string.game_shuffle)} • AD",
                         onClick = onShuffleClicked,
                         testTag = "game_shuffle_button",
-                        enabled = !state.isAnimating,
+                        enabled = !state.isAnimating && !isAdLoading,
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.Shuffle,
@@ -468,10 +471,10 @@ fun GameScreen(
                     )
 
                     OrnateNavyButton(
-                        text = stringResource(R.string.game_hint),
+                        text = if (isAdLoading) stringResource(R.string.game_ad_loading) else "${stringResource(R.string.game_hint)} • AD",
                         onClick = onHintClicked,
                         testTag = "game_hint_button",
-                        enabled = !state.isAnimating,
+                        enabled = !state.isAnimating && !isAdLoading,
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.Lightbulb,

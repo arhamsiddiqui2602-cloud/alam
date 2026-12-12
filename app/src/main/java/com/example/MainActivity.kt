@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.ads.RewardedAdManager
 import com.example.data.GameMode
 import com.example.data.JewelDatabase
 import com.example.data.JewelLevels
@@ -42,19 +43,29 @@ sealed interface AppRoute {
 }
 
 class MainActivity : ComponentActivity() {
+    private lateinit var rewardedAdManager: RewardedAdManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        rewardedAdManager = RewardedAdManager(this)
+        rewardedAdManager.initializeAndPreload(this)
         enableEdgeToEdge()
         setContent {
             JewelQuestTheme {
-                JewelApp()
+                JewelApp(
+                    activity = this,
+                    rewardedAdManager = rewardedAdManager
+                )
             }
         }
     }
 }
 
 @Composable
-private fun JewelApp() {
+private fun JewelApp(
+    activity: ComponentActivity,
+    rewardedAdManager: RewardedAdManager
+) {
     val appViewModel: AppViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
@@ -156,16 +167,37 @@ private fun JewelApp() {
             )
         }
         is AppRoute.Game -> {
+            val isAdLoading by rewardedAdManager.isWaitingToShow.collectAsStateWithLifecycle()
+
+            DisposableEffect(Unit) {
+                onDispose {
+                    rewardedAdManager.cancelPendingRequest()
+                }
+            }
+
+            fun runWithRewardedAd(action: () -> Unit) {
+                val current = gameViewModel.state.value
+                if (current.isAnimating || current.isPaused || current.isLevelComplete || current.isGameOver) return
+                rewardedAdManager.showRewardedAd(
+                    activity = activity,
+                    onPauseForAd = { gameViewModel.setPaused(true) },
+                    onResumeAfterAd = { gameViewModel.setPaused(false) },
+                    onRewardEarned = action,
+                    onAdUnavailable = { msg -> gameViewModel.showTransientBanner(msg) }
+                )
+            }
+
             GameScreen(
                 state = gameState,
                 soundEnabled = soundEnabled,
+                isAdLoading = isAdLoading,
                 onToggleSound = {
                     appViewModel.updatePreferences(!soundEnabled, hapticsEnabled)
                 },
                 onCellTapped = gameViewModel::onCellTapped,
                 onSwipe = gameViewModel::onSwipe,
-                onHintClicked = gameViewModel::onHintClicked,
-                onShuffleClicked = gameViewModel::onShuffleClicked,
+                onHintClicked = { runWithRewardedAd(gameViewModel::onHintClicked) },
+                onShuffleClicked = { runWithRewardedAd(gameViewModel::onShuffleClicked) },
                 onTogglePause = gameViewModel::togglePause,
                 onRestart = {
                     gameViewModel.startGame(gameState.mode, gameState.level.number)
