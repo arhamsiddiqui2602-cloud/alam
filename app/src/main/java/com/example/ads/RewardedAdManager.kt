@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.example.BuildConfig
 import com.example.R
 import com.unity3d.ads.IUnityAdsInitializationListener
 import com.unity3d.ads.IUnityAdsLoadListener
@@ -24,7 +23,7 @@ class RewardedAdManager(context: Context) {
     private val gameId = appContext.getString(R.string.unity_game_id)
     private val rewardedPlacementId = appContext.getString(R.string.unity_rewarded_placement_id)
     private val interstitialPlacementId = appContext.getString(R.string.unity_interstitial_placement_id)
-    private val testMode = BuildConfig.DEBUG
+    private val testMode = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var isInitializing = false
