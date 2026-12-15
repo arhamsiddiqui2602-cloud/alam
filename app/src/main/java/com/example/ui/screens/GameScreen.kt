@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.R
+import com.example.ads.UnityBannerAdView
 import com.example.data.GameMode
 import com.example.game.GridPos
 import com.example.game.Match3Engine
@@ -100,6 +101,7 @@ fun GameScreen(
     state: GameUiState,
     soundEnabled: Boolean,
     isAdLoading: Boolean = false,
+    isAdSdkReady: Boolean = false,
     onToggleSound: () -> Unit,
     onCellTapped: (GridPos) -> Unit,
     onSwipe: (GridPos, SwipeDirection) -> Unit,
@@ -528,6 +530,8 @@ fun GameScreen(
                         )
                     }
                 }
+
+                UnityBannerAdView(isSdkInitialized = isAdSdkReady)
             }
         }
     }

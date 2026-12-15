@@ -31,6 +31,8 @@ class RewardedAdManager(context: Context) {
     private var isRewardedReady = false
     private var isPreloadingInterstitial = false
     private var isInterstitialReady = false
+    private var interstitialRetryScheduled = false
+    private var lastInterstitialShownAtMs = 0L
     private var activityRef = WeakReference<Activity>(null)
     private var pendingRequest: PendingRequest? = null
 
@@ -181,6 +183,7 @@ class RewardedAdManager(context: Context) {
                         mainHandler.post {
                             isPreloadingInterstitial = false
                             isInterstitialReady = true
+                            interstitialRetryScheduled = false
                         }
                     }
 
@@ -193,6 +196,10 @@ class RewardedAdManager(context: Context) {
                         mainHandler.post {
                             isPreloadingInterstitial = false
                             isInterstitialReady = false
+                            if (!interstitialRetryScheduled) {
+                                interstitialRetryScheduled = true
+                                mainHandler.postDelayed({ preloadInterstitial() }, 6000L)
+                            }
                         }
                     }
                 }
@@ -236,12 +243,15 @@ class RewardedAdManager(context: Context) {
         onDone: () -> Unit
     ) {
         activityRef = WeakReference(activity)
-        if (!isInterstitialReady || activity.isFinishing || activity.isDestroyed) {
+        val now = System.currentTimeMillis()
+        val cooledDown = now - lastInterstitialShownAtMs >= 30_000L
+        if (!isInterstitialReady || !cooledDown || activity.isFinishing || activity.isDestroyed) {
             preloadInterstitial()
             onDone()
             return
         }
         isInterstitialReady = false
+        lastInterstitialShownAtMs = now
         try {
             UnityAds.show(
                 activity,

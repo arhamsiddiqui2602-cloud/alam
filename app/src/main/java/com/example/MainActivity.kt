@@ -194,6 +194,7 @@ private fun JewelApp(
                 state = gameState,
                 soundEnabled = soundEnabled,
                 isAdLoading = isAdLoading,
+                isAdSdkReady = isAdSdkReady,
                 onToggleSound = {
                     appViewModel.updatePreferences(!soundEnabled, hapticsEnabled)
                 },
@@ -223,8 +224,10 @@ private fun JewelApp(
                     navigateTo(AppRoute.Guide)
                 },
                 onExitToHome = {
-                    backStack.clear()
-                    backStack.add(AppRoute.Home)
+                    rewardedAdManager.showInterstitialIfReady(activity) {
+                        backStack.clear()
+                        backStack.add(AppRoute.Home)
+                    }
                 }
             )
         }
