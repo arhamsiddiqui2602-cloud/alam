@@ -53,6 +53,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ads.UnityBannerAdView
 import com.example.data.JewelLevels
 import com.example.data.LevelDefinition
 import com.example.data.LevelProgress
@@ -80,6 +81,7 @@ import java.util.Locale
 fun LevelsScreen(
     highestUnlockedLevel: Int,
     levelProgress: List<LevelProgress>,
+    isAdSdkReady: Boolean = false,
     onSelectLevel: (Int) -> Unit,
     onBack: () -> Unit
 ) {
@@ -116,11 +118,15 @@ fun LevelsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp),
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(modifier = Modifier.widthIn(max = 560.dp)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 16.dp)
+            ) {
                 Spacer(modifier = Modifier.height(10.dp))
 
                 OrnateGoldCard(modifier = Modifier.fillMaxWidth()) {
@@ -223,6 +229,7 @@ fun LevelsScreen(
                     item { Spacer(modifier = Modifier.height(16.dp)) }
                 }
             }
+            UnityBannerAdView(isSdkInitialized = isAdSdkReady)
         }
     }
 }

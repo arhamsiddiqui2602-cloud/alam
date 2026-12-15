@@ -129,6 +129,7 @@ private fun JewelApp(
 
     val backStack = remember { mutableStateListOf<AppRoute>(AppRoute.Home) }
     val currentRoute = backStack.lastOrNull() ?: AppRoute.Home
+    val isAdSdkReady by rewardedAdManager.isSdkInitialized.collectAsStateWithLifecycle()
 
     fun navigateTo(route: AppRoute) {
         backStack.add(route)
@@ -151,6 +152,7 @@ private fun JewelApp(
                 profile = profile,
                 levelProgress = levelProgress,
                 displayNameFallback = "Jewel Explorer",
+                isAdSdkReady = isAdSdkReady,
                 onPlayGame = { mode, lvl -> startAndOpenGame(mode, lvl) },
                 onOpenLevels = { navigateTo(AppRoute.Levels) },
                 onOpenStats = { navigateTo(AppRoute.Stats) },
@@ -162,6 +164,7 @@ private fun JewelApp(
             LevelsScreen(
                 highestUnlockedLevel = (profile?.highestUnlockedLevel ?: 1).coerceIn(1, JewelLevels.TOTAL_LEVELS),
                 levelProgress = levelProgress,
+                isAdSdkReady = isAdSdkReady,
                 onSelectLevel = { lvl -> startAndOpenGame(GameMode.CLASSIC, lvl) },
                 onBack = ::popBack
             )
@@ -200,11 +203,19 @@ private fun JewelApp(
                 onShuffleClicked = { runWithRewardedAd(gameViewModel::onShuffleClicked) },
                 onTogglePause = gameViewModel::togglePause,
                 onRestart = {
-                    gameViewModel.startGame(gameState.mode, gameState.level.number)
+                    if (gameState.isLevelComplete || gameState.isGameOver) {
+                        rewardedAdManager.showInterstitialIfReady(activity) {
+                            gameViewModel.startGame(gameState.mode, gameState.level.number)
+                        }
+                    } else {
+                        gameViewModel.startGame(gameState.mode, gameState.level.number)
+                    }
                 },
                 onNextLevel = {
                     val next = (gameState.level.number + 1).coerceAtMost(JewelLevels.TOTAL_LEVELS)
-                    gameViewModel.startGame(GameMode.CLASSIC, next)
+                    rewardedAdManager.showInterstitialIfReady(activity) {
+                        gameViewModel.startGame(GameMode.CLASSIC, next)
+                    }
                 },
                 onFinishZen = gameViewModel::finishZenSession,
                 onOpenGuide = {

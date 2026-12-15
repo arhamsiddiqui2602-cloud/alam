@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ads.UnityBannerAdView
 import com.example.data.GameMode
 import com.example.data.JewelLevels
 import com.example.data.LevelProgress
@@ -81,6 +82,7 @@ fun HomeScreen(
     profile: UserProfile?,
     levelProgress: List<LevelProgress>,
     displayNameFallback: String,
+    isAdSdkReady: Boolean = false,
     onPlayGame: (GameMode, Int) -> Unit,
     onOpenLevels: () -> Unit,
     onOpenStats: () -> Unit,
@@ -122,15 +124,21 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                modifier = Modifier.widthIn(max = 560.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Column(
+                    modifier = Modifier.widthIn(max = 560.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                 // Top Player Bar
                 OrnateGoldCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -366,7 +374,9 @@ fun HomeScreen(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+                }
             }
+            UnityBannerAdView(isSdkInitialized = isAdSdkReady)
         }
     }
 }
