@@ -10,9 +10,9 @@
     <string name="game_paused">Quest Paused</string>
     <string name="game_level_complete">Level Complete!</string>
     <string name="game_times_up">Time\'s Up!</string>
-    <string name="unity_game_id" translatable="false">800530780</string>
-    <string name="unity_rewarded_placement_id" translatable="false">BP_Rewarded_Android</string>
-    <string name="unity_interstitial_placement_id" translatable="false">BP_Interstitial_Android</string>
-    <string name="unity_banner_placement_id" translatable="false">BP_Banner_Android</string>
+    <string name="levelplay_app_key" translatable="false">2aaea3b75</string>
+    <string name="levelplay_rewarded_ad_unit_id" translatable="false">zzyq0lazkmnjz0qk</string>
+    <string name="levelplay_interstitial_ad_unit_id" translatable="false">w5k5c0jcjbka9hkx</string>
+    <string name="levelplay_banner_ad_unit_id" translatable="false">l1lkrr3fhit0gw1o</string>
     <string name="game_ad_loading">Loading Ad…</string>
 </resources>
