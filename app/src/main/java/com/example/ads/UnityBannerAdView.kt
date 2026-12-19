@@ -19,17 +19,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
-import com.unity3d.mediation.LevelPlayAdError
-import com.unity3d.mediation.LevelPlayAdInfo
-import com.unity3d.mediation.LevelPlayAdSize
-import com.unity3d.mediation.banner.LevelPlayBannerAdView
-import com.unity3d.mediation.banner.LevelPlayBannerAdViewListener
+import com.unity3d.services.banners.BannerErrorInfo
+import com.unity3d.services.banners.BannerView
+import com.unity3d.services.banners.UnityBannerSize
 
 @Composable
 fun UnityBannerAdView(
     isSdkInitialized: Boolean,
     modifier: Modifier = Modifier,
-    adUnitId: String = stringResource(R.string.levelplay_banner_ad_unit_id)
+    placementId: String = stringResource(R.string.unity_banner_placement_id)
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -49,36 +47,28 @@ fun UnityBannerAdView(
                 .height(50.dp),
             factory = {
                 var retried = false
-                val config = LevelPlayBannerAdView.Config.Builder()
-                    .setAdSize(LevelPlayAdSize.BANNER)
-                    .setBidFloor(RewardedAdManager.BID_FLOOR_USD)
-                    .build()
-                LevelPlayBannerAdView(activity, adUnitId, config).apply {
-                    setBannerListener(object : LevelPlayBannerAdViewListener {
-                        override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
-                            Log.d("LevelPlayBanner", "Banner loaded: $adUnitId (${adInfo.adNetwork})")
+                BannerView(activity, placementId, UnityBannerSize(320, 50)).apply {
+                    listener = object : BannerView.Listener() {
+                        override fun onBannerLoaded(bannerAdView: BannerView) {
+                            Log.d("UnityBanner", "Banner loaded: $placementId")
                         }
 
-                        override fun onAdLoadFailed(error: LevelPlayAdError) {
-                            Log.w("LevelPlayBanner", "Banner failed (${error.errorCode}): ${error.errorMessage}")
+                        override fun onBannerFailedToLoad(
+                            bannerAdView: BannerView,
+                            errorInfo: BannerErrorInfo
+                        ) {
+                            Log.w("UnityBanner", "Banner failed (${errorInfo.errorCode}): ${errorInfo.errorMessage}")
                             if (!retried) {
                                 retried = true
                                 mainHandler.postDelayed({
                                     if (!activity.isFinishing && !activity.isDestroyed) {
-                                        runCatching { loadAd() }
+                                        runCatching { bannerAdView.load() }
                                     }
                                 }, 5000L)
                             }
                         }
-
-                        override fun onAdDisplayed(adInfo: LevelPlayAdInfo) = Unit
-                        override fun onAdDisplayFailed(adInfo: LevelPlayAdInfo, error: LevelPlayAdError) = Unit
-                        override fun onAdClicked(adInfo: LevelPlayAdInfo) = Unit
-                        override fun onAdCollapsed(adInfo: LevelPlayAdInfo) = Unit
-                        override fun onAdExpanded(adInfo: LevelPlayAdInfo) = Unit
-                        override fun onAdLeftApplication(adInfo: LevelPlayAdInfo) = Unit
-                    })
-                    loadAd()
+                    }
+                    load()
                 }
             },
             onRelease = { bannerView ->

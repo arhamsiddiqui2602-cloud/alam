@@ -291,7 +291,7 @@ fun GameScreen(
                                             .fillMaxSize()
                                             .background(if (isDark) TempleBoardDark else TempleBoardLight)
                                             .testTag("gem_cell_${r}_${c}")
-                                            .pointerInput(pos, cell.id, state.isAnimating, state.isPaused, state.isLevelComplete, state.isGameOver) {
+                                            .pointerInput(pos, cell.id, state.isAnimating, state.isPaused, state.isAdPaused, state.isLevelComplete, state.isGameOver) {
                                                 var dragAccumX = 0f
                                                 var dragAccumY = 0f
                                                 var swipeTriggered = false
@@ -303,7 +303,7 @@ fun GameScreen(
                                                     },
                                                     onDrag = { change, dragAmount ->
                                                         change.consume()
-                                                        if (!swipeTriggered && !state.isAnimating && !state.isPaused && !state.isLevelComplete && !state.isGameOver) {
+                                                        if (!swipeTriggered && !state.isAnimating && !state.isPaused && !state.isAdPaused && !state.isLevelComplete && !state.isGameOver) {
                                                             dragAccumX += dragAmount.x
                                                             dragAccumY += dragAmount.y
                                                             val threshold = cellPx * 0.35f
@@ -537,7 +537,7 @@ fun GameScreen(
     }
 
     // Pause / Game Menu Modal
-    if (state.isPaused && !state.isLevelComplete && !state.isGameOver) {
+    if (state.isPaused && !state.isAdPaused && !state.isLevelComplete && !state.isGameOver) {
         Dialog(onDismissRequest = onTogglePause) {
             OrnateGoldCard(modifier = Modifier.fillMaxWidth()) {
                 Column(

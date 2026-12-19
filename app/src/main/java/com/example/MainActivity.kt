@@ -180,11 +180,11 @@ private fun JewelApp(
 
             fun runWithRewardedAd(action: () -> Unit) {
                 val current = gameViewModel.state.value
-                if (current.isAnimating || current.isPaused || current.isLevelComplete || current.isGameOver) return
+                if (current.isAnimating || current.isPaused || current.isAdPaused || current.isLevelComplete || current.isGameOver) return
                 rewardedAdManager.showRewardedAd(
                     activity = activity,
-                    onPauseForAd = { gameViewModel.setPaused(true) },
-                    onResumeAfterAd = { gameViewModel.setPaused(false) },
+                    onPauseForAd = { gameViewModel.setAdPaused(true) },
+                    onResumeAfterAd = { gameViewModel.setAdPaused(false) },
                     onRewardEarned = action,
                     onAdUnavailable = { msg -> gameViewModel.showTransientBanner(msg) }
                 )

@@ -40,6 +40,7 @@ data class GameUiState(
     val specialGemsCreated: Int = 0,
     val timeRemainingSec: Int = 90,
     val isPaused: Boolean = false,
+    val isAdPaused: Boolean = false,
     val isLevelComplete: Boolean = false,
     val isGameOver: Boolean = false,
     val starsEarned: Int = 0,
@@ -97,7 +98,7 @@ class GameViewModel(
                 delay(1000L)
                 val current = _state.value
                 if (current.isGameOver || current.isLevelComplete) break
-                if (current.isPaused) continue
+                if (current.isPaused || current.isAdPaused) continue
 
                 val nextTime = (current.timeRemainingSec - 1).coerceAtLeast(0)
                 _state.update { it.copy(timeRemainingSec = nextTime) }
@@ -119,6 +120,10 @@ class GameViewModel(
         _state.update { it.copy(isPaused = paused) }
     }
 
+    fun setAdPaused(paused: Boolean) {
+        _state.update { it.copy(isAdPaused = paused) }
+    }
+
     fun showTransientBanner(message: String) {
         bannerJob?.cancel()
         bannerJob = viewModelScope.launch {
@@ -132,7 +137,7 @@ class GameViewModel(
 
     fun onCellTapped(pos: GridPos) {
         val current = _state.value
-        if (current.isAnimating || current.isPaused || current.isLevelComplete || current.isGameOver) return
+        if (current.isAnimating || current.isPaused || current.isAdPaused || current.isLevelComplete || current.isGameOver) return
 
         val selected = current.selectedPos
         if (selected == null) {
@@ -149,7 +154,7 @@ class GameViewModel(
 
     fun onSwipe(from: GridPos, direction: SwipeDirection) {
         val current = _state.value
-        if (current.isAnimating || current.isPaused || current.isLevelComplete || current.isGameOver) return
+        if (current.isAnimating || current.isPaused || current.isAdPaused || current.isLevelComplete || current.isGameOver) return
 
         val target = when (direction) {
             SwipeDirection.UP -> GridPos(from.row - 1, from.col)
@@ -168,7 +173,7 @@ class GameViewModel(
 
     fun onHintClicked() {
         val current = _state.value
-        if (current.isAnimating || current.isPaused || current.isLevelComplete || current.isGameOver) return
+        if (current.isAnimating || current.isPaused || current.isAdPaused || current.isLevelComplete || current.isGameOver) return
         val boardArr = toArray(current.board)
         val move = Match3Engine.findBestHint(boardArr)
         if (move != null) {
@@ -181,7 +186,7 @@ class GameViewModel(
 
     fun onShuffleClicked() {
         val current = _state.value
-        if (current.isAnimating || current.isPaused || current.isLevelComplete || current.isGameOver) return
+        if (current.isAnimating || current.isPaused || current.isAdPaused || current.isLevelComplete || current.isGameOver) return
         animationJob?.cancel()
         animationJob = viewModelScope.launch {
             _state.update {
